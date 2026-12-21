@@ -1,0 +1,13 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Must stay AFTER the client generator: it copies the generated client
+generator nextAdmin {
+  provider = "next-admin-generator-prisma"
+}

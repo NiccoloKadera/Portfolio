@@ -1,0 +1,18 @@
+// Companies, schools, universities, certification bodies… (ex Association)
+
+model Organization {
+  id      String  @id @default(cuid())
+  name    String
+  website String?
+
+  logoId String?
+  logo   Media?  @relation("OrganizationLogo", fields: [logoId], references: [id], onDelete: SetNull)
+
+  experiences  Experience[]
+  certificates LanguageCertificate[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("organization")
+}

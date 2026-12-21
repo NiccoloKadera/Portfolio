@@ -1,0 +1,16 @@
+// Contact form messages (merges Form_Contact and Form_Contact_Photo)
+
+model ContactMessage {
+  id        String  @id @default(cuid())
+  firstName String
+  lastName  String?
+  email     String
+  message   String
+  photoId   String? // set when the message is about a specific photo
+
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+  @@map("contact_message")
+}

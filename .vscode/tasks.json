@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}/portfolio"
+  },
+  "tasks": [
+    {
+      "label": "Portfolio: Dev",
+      "type": "shell",
+      "command": "yarn dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Portfolio: Docker Compose PS",
+      "type": "shell",
+      "command": "docker compose ps",
+      "problemMatcher": []
+    },
+    {
+      "label": "Portfolio: Docker Compose Up",
+      "type": "shell",
+      "command": "docker compose up -d --wait",
+      "problemMatcher": []
+    },
+    {
+      "label": "Portfolio: Prisma Migrate Dev",
+      "type": "shell",
+      "command": "yarn prisma migrate dev",
+      "problemMatcher": []
+    },
+    {
+      "label": "Portfolio: Prisma Migrate Deploy",
+      "type": "shell",
+      "command": "yarn prisma migrate deploy",
+      "problemMatcher": []
+    },
+    {
+      "label": "Portfolio: Create Superuser",
+      "type": "shell",
+      "command": "yarn createsuperuser",
+      "problemMatcher": [],
+      "presentation": {
+        "focus": true,
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Portfolio: Prisma Studio",
+      "type": "shell",
+      "command": "yarn prisma studio",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated"
+      }
+    }
+  ]
+}

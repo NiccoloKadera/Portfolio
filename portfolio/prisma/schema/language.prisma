@@ -1,0 +1,37 @@
+// Spoken languages and their certificates
+
+model Language {
+  id    String  @id @default(cuid())
+  name  String
+  level String? // e.g. "C1", "Native"
+  score Int     @default(0) // numeric level, for bars/sorting (ex level_n)
+
+  certificates LanguageCertificate[]
+
+  sortOrder       Int     @default(0)
+  showInPortfolio Boolean @default(true)
+  showInCv        Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("language")
+}
+
+model LanguageCertificate {
+  id         String   @id @default(cuid())
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String?
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  fileId String?
+  file   Media?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@index([languageId])
+  @@map("language_certificate")
+}

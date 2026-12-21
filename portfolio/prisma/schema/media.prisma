@@ -1,0 +1,23 @@
+// Every uploaded file (images, PDFs, video…), reused by the other models
+
+model Media {
+  id         String  @id @default(cuid())
+  url        String
+  storageKey String? @unique // path/key in the storage (S3, Blob…)
+  mimeType   String?
+  size       Int? // bytes
+  width      Int?
+  height     Int?
+  alt        String?
+
+  experienceCovers      Experience[]             @relation("ExperienceCover")
+  experienceImages      ExperienceImage[]
+  sectionImages         ExperienceSectionImage[]
+  experienceAttachments ExperienceAttachment[]
+  organizationLogos     Organization[]           @relation("OrganizationLogo")
+  languageCertificates  LanguageCertificate[]
+
+  createdAt DateTime @default(now())
+
+  @@map("media")
+}

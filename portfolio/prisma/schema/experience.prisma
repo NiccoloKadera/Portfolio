@@ -1,0 +1,134 @@
+// Experiences: jobs, education, projects, certifications…
+// An experience has an ordered list of sections, a cover image,
+// an image gallery and attachments.
+
+enum ExperienceType {
+  WORK
+  SIDE_WORK // ex "Out of context working experience"
+  EDUCATION
+  STUDY_ABROAD
+  AWAY_FROM_HOME_EDUCATION
+  CERTIFICATION
+  PROJECT
+  HACKATHON
+  PUBLICATION
+  SOFTWARE_SKILL
+  OTHER
+}
+
+// How precisely dates should be shown (ex display_date_type)
+enum DatePrecision {
+  DAY
+  MONTH
+  YEAR
+}
+
+model Experience {
+  id      String         @id @default(cuid())
+  slug    String         @unique
+  type    ExperienceType
+  title   String
+  role    String? // ex position
+  summary String? // short text for lists and cards
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  startDate     DateTime?
+  endDate       DateTime? // null + isOngoing = still in progress
+  isOngoing     Boolean       @default(false)
+  datePrecision DatePrecision @default(MONTH)
+  showEndDate   Boolean       @default(true)
+
+  coverImageId String?
+  coverImage   Media?  @relation("ExperienceCover", fields: [coverImageId], references: [id], onDelete: SetNull)
+
+  sections    ExperienceSection[]
+  images      ExperienceImage[]
+  attachments ExperienceAttachment[]
+
+  sortOrder       Int     @default(0)
+  published       Boolean @default(false)
+  showInPortfolio Boolean @default(true)
+  showInCv        Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type, published, sortOrder])
+  @@map("experience")
+}
+
+model ExperienceSection {
+  id           String     @id @default(cuid())
+  experienceId String
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  title     String?
+  content   String // Markdown
+  sortOrder Int     @default(0)
+
+  images ExperienceSectionImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([experienceId, sortOrder])
+  @@map("experience_section")
+}
+
+// Experience gallery
+model ExperienceImage {
+  experienceId String
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  mediaId      String
+  media        Media      @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  caption   String?
+  sortOrder Int     @default(0)
+
+  @@id([experienceId, mediaId])
+  @@index([experienceId, sortOrder])
+  @@map("experience_image")
+}
+
+// Images inside a single section
+model ExperienceSectionImage {
+  sectionId String
+  section   ExperienceSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media             @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  caption   String?
+  sortOrder Int     @default(0)
+
+  @@id([sectionId, mediaId])
+  @@index([sectionId, sortOrder])
+  @@map("experience_section_image")
+}
+
+enum AttachmentType {
+  PDF
+  EMBED // ex iFrame
+  IMAGE
+  VIDEO
+  AUDIO
+  LINK
+}
+
+model ExperienceAttachment {
+  id           String     @id @default(cuid())
+  experienceId String
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  type   AttachmentType
+  name   String
+  url    String? // external link / embed
+  fileId String? // uploaded file
+  file   Media?         @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  sortOrder Int @default(0)
+
+  @@index([experienceId, sortOrder])
+  @@map("experience_attachment")
+}
