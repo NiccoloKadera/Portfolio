@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma migrate deploy && next build",
     "start": "next start",
     "lint": "eslint",
-    "createsuperuser": "tsx manage/createsuperuser.ts"
+    "createsuperuser": "tsx manage/createsuperuser.ts",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@premieroctet/next-admin": "^8.4.3",
