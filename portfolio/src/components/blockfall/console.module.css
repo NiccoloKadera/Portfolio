@@ -285,6 +285,43 @@ p.ctrlc {
   color: var(--foreground);
   animation: termBlink 1.1s steps(1) infinite;
 }
+/* language icon, top right, while the name is shown */
+.langButton {
+  position: fixed;
+  right: clamp(16px, 3vw, 40px);
+  top: clamp(16px, 3vh, 32px);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.85rem;
+  opacity: 0.7;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.2s, background 0.2s;
+  animation: langIn 0.4s ease-out;
+}
+.langButton:hover,
+.langButton:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.langButton svg {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+@keyframes langIn {
+  from { opacity: 0; }
+}
 @keyframes termBlink {
   50% {
     opacity: 0;
@@ -364,6 +401,34 @@ p.ctrlc {
 .power:hover span,
 .power:focus-visible span {
   color: var(--stripe);
+}
+
+/* ---------- Zoom wheel on the right edge (like a volume wheel): only its rim sticks out ---------- */
+.volume {
+  position: absolute;
+  left: calc(var(--u) * 98.2);
+  top: calc(var(--u) * 16);
+  width: calc(var(--u) * 3.4);
+  height: calc(var(--u) * 15);
+  padding: 0;
+  border: none;
+  border-radius: calc(var(--u) * 1.4);
+  /* round like a cylinder (dark at the top and bottom), with ridges that slide as it turns */
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.5), transparent 28%, rgb(255 255 255 / 0.12) 50%, transparent 72%, rgb(0 0 0 / 0.5)),
+    linear-gradient(90deg, transparent 50%, rgb(0 0 0 / 0.25)),
+    repeating-linear-gradient(180deg, #55555d 0 calc(var(--u) * 0.45), #8f8f99 calc(var(--u) * 0.45) calc(var(--u) * 1.05));
+  background-position:
+    0 0,
+    0 0,
+    0 calc(var(--turn, 0) * var(--u) * -21);
+  box-shadow: calc(var(--u) * 0.3) 0 calc(var(--u) * 0.6) rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.volume:focus-visible {
+  outline: calc(var(--u) * 0.4) solid var(--stripe);
+  outline-offset: calc(var(--u) * 0.3);
 }
 
 /* ---------- Plastic face (SVG with a window cut out) ---------- */

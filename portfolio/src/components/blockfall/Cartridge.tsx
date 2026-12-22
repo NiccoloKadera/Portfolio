@@ -25,9 +25,13 @@ type Props = {
   onInserted: () => void;
   photo: string;
   owner: string;
+  /** accessible name, in the page language */
+  label: string;
   hidden: boolean;
   /** false until the intro is over: the cartridge waits above the screen */
   active: boolean;
+  /** out of the way (language selection): flies up off screen, then comes back */
+  away?: boolean;
 };
 
 const ASPECT = 1.14; // height / width
@@ -40,14 +44,14 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 const Cartridge = forwardRef<CartridgeHandle, Props>(function Cartridge(
-  { getSlot, onApproach, onInserted, photo, owner, hidden, active },
+  { getSlot, onApproach, onInserted, photo, owner, label, hidden, active, away = false },
   ref,
 ) {
   const el = useRef<HTMLDivElement>(null);
-  const props = useRef({ getSlot, onApproach, onInserted, active });
+  const props = useRef({ getSlot, onApproach, onInserted, active, away });
   useEffect(() => {
-    props.current = { getSlot, onApproach, onInserted, active };
-  }, [getSlot, onApproach, onInserted, active]);
+    props.current = { getSlot, onApproach, onInserted, active, away };
+  }, [getSlot, onApproach, onInserted, active, away]);
 
   const body = useRef({
     phase: "parked" as Phase,
@@ -132,6 +136,8 @@ const Cartridge = forwardRef<CartridgeHandle, Props>(function Cartridge(
         // waiting for the intro: just above the top edge, ready to drop in
         Object.assign(b, { phase: "parked", x: b.home.x, y: -b.h * 0.8, vx: 0, vy: 0, a: 0.25, va: 0 });
       } else if (b.phase === "parked" || b.phase === "dragged" || b.phase === "free") {
+        // sent away: let go of it and float it up and out
+        if (props.current.away && b.phase !== "parked") b.phase = "parked";
         const g = vh * 2.6;
         const inertia = (b.w * b.w + b.h * b.h) / 12;
         const h = dt / SUBSTEPS;
@@ -142,7 +148,7 @@ const Cartridge = forwardRef<CartridgeHandle, Props>(function Cartridge(
           if (b.phase === "parked") {
             // floats at home, bobbing a little
             const tx = b.home.x;
-            const ty = b.home.y + Math.sin(now / 650) * 4;
+            const ty = props.current.away ? -b.h * 1.4 : b.home.y + Math.sin(now / 650) * 4;
             fx = 70 * (tx - b.x) - 9 * b.vx;
             fy = 70 * (ty - b.y) - 9 * b.vy;
             torque = (40 * (-0.06 - b.a) - 7 * b.va) * inertia;
@@ -284,7 +290,7 @@ const Cartridge = forwardRef<CartridgeHandle, Props>(function Cartridge(
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       role="button"
-      aria-label="Cartuccia: trascinala nel Gamefolio per accenderlo"
+      aria-label={label}
     >
       <div className={styles.shell}>
         <div className={styles.ridges} />

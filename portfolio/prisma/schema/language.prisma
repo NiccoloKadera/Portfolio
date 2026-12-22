@@ -1,10 +1,11 @@
 // Spoken languages and their certificates
 
 model Language {
-  id    String  @id @default(cuid())
-  name  String
-  level String? // e.g. "C1", "Native"
-  score Int     @default(0) // numeric level, for bars/sorting (ex level_n)
+  id     String  @id @default(cuid())
+  nameEn String
+  nameIt String?
+  level  String? // e.g. "C1", "Native"
+  score  Int     @default(0) // numeric level, for bars/sorting (ex level_n)
 
   certificates LanguageCertificate[]
 
@@ -23,8 +24,10 @@ model LanguageCertificate {
   languageId String
   language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
 
-  title       String
-  description String?
+  titleEn       String
+  titleIt       String?
+  descriptionEn String?
+  descriptionIt String?
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)

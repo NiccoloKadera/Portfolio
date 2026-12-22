@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Cartridge, { type CartridgeHandle } from "./Cartridge";
 import TerminalIntro from "./TerminalIntro";
 import styles from "./console.module.css";
-import { buildLevels, type ConsoleExperience, type Level } from "./levels";
+import { buildLevels, type ConsoleExperience, type ConsoleLabels, type Level } from "./levels";
 import {
   drawBoot,
   drawGame,
@@ -29,6 +29,7 @@ import {
   type Rect,
   SCREEN_H,
   SCREEN_W,
+  setScreenLabels,
   T,
 } from "./render";
 import { type Layout, solveLayout } from "./solver";
@@ -53,11 +54,22 @@ type Button = "up" | "down" | "left" | "right" | "a" | "b" | "start" | "select";
 
 const EDGE_LAYERS = 14; // slices that make the thickness of the shell
 const EDGE_STEP_U = 0.45; // depth of each slice, in console units
+/** Zoom wheel: the part of the console that fills the page when zoomed in (console units) */
+const VIEW_FRAME = { w: 100, h: 122, cy: 61 }; // from the top edge down to the logo, centred on the screen
+const DEVICE_CENTER_Y = 82; // the console is 164 units tall, centred in the page
+const VIEW_SNAP_MS = 180; // after the last wheel step it snaps to the nearest position
+const VIEW_WHEEL = 0.004; // zoom per pixel of wheel
 const TILT_IDLE_MS = 1500; // the console straightens up when the pointer stops (rotated 3D layers render blurry)
 
 /** Outline of the shell and of the screen window, in console units (viewBox 0 0 100 164) */
 const SHELL_PATH = "M6 0 H94 Q100 0 100 6 V150 Q100 164 86 164 H14 Q0 164 0 150 V6 Q0 0 6 0 Z";
 const WINDOW_PATH = "M10.8 11 H89.2 Q90 11 90 11.8 V107.98 Q90 108.78 89.2 108.78 H10.8 Q10 108.78 10 107.98 V11.8 Q10 11 10.8 11 Z";
+
+/** will-change only while moving: at rest the browser repaints the console at full resolution */
+function setWillChange(el: HTMLElement, rest: boolean) {
+  const value = rest ? "auto" : "transform";
+  if (el.style.willChange !== value) el.style.willChange = value;
+}
 
 /** Only touches the style when the value really changes, so a console at rest stays sharp */
 function setTransform(el: HTMLElement, value: string) {
@@ -78,13 +90,28 @@ function scrollZoom(f: number) {
   return 0;
 }
 
-export default function PortfolioConsole({ experiences, owner }: { experiences: ConsoleExperience[]; owner: string }) {
-  const levels = useMemo(() => buildLevels(experiences), [experiences]);
+export default function PortfolioConsole({
+  experiences,
+  owner,
+  labels,
+}: {
+  experiences: ConsoleExperience[];
+  owner: string;
+  labels: ConsoleLabels;
+}) {
+  const levels = useMemo(() => buildLevels(experiences, labels.areas, labels.areasShort), [experiences, labels]);
+  // the screen draws its texts in the page language
+  useEffect(() => setScreenLabels(labels.screen), [labels]);
+  const menuText = useRef(labels.screen);
+  useEffect(() => {
+    menuText.current = labels.screen;
+  }, [labels]);
 
   // Every page load starts with the console off, waiting for the cartridge
   const [mode, setMode] = useState<Mode>("off");
   const [inserted, setInserted] = useState(false);
   const [entered, setEntered] = useState(false); // the terminal intro has "loaded" the page
+  const [away, setAway] = useState(false); // language selection: console and cartridge leave the screen
   const cartRef = useRef<CartridgeHandle>(null);
   const [menuSel, setMenuSel] = useState(0);
   const [levelSel, setLevelSel] = useState(0);
@@ -112,7 +139,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
       st.layout.placements.forEach((p, index) => {
         const e = st.level.items[index];
         items.push({
-          shape: p.shape, color: e.color, title: e.title, level: st.level.number, levelName: st.level.name,
+          shape: p.shape, color: e.color, title: e.title, level: st.level.number, levelName: st.level.short,
           group, index, count: st.level.items.length,
         });
       });
@@ -125,6 +152,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const deviceRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLButtonElement>(null);
 
   // Mutable state read by the animation loop (no re-render per frame)
   const live = useRef({
@@ -146,6 +174,8 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
     stillSince: 0,
     prevLift: NaN,
     measured: false, // snap and canvas position read for this rest (reading them forces a layout)
+    /** zoom wheel: value 0 (whole console) … 1 (the screen fills the page), target, last wheel step */
+    view: { value: 0, target: 0, wheelAt: 0, turn: NaN },
     shownDetail: "",
     shownManual: false,
     reduced: false,
@@ -157,6 +187,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
     bootStart: 0,
     booted: false,
     entered: false,
+    away: false,
     pointer: null as { x: number; y: number } | null, // mouse over the screen, in screen pixels
     /** overview of every block (Select / tap on the level): selection, waiting for confirmation, list scroll */
     overview: null as { sel: number; armed: boolean; scroll: number; follow: boolean } | null,
@@ -186,10 +217,46 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
     const s = live.current;
     if (!s.booted) return;
     Object.assign(s, { booted: false, liftStart: 0, manual: null, overview: null, approach: 0, approachSmooth: 0 });
+    Object.assign(s.view, { target: 0, wheelAt: 0 });
     window.scrollTo({ top: 0 });
     setMode("off");
     setInserted(false);
     cartRef.current?.eject();
+  }, []);
+
+  /** Zoom wheel, clicked: glides to the other position */
+  const toggleView = useCallback(() => {
+    const s = live.current;
+    if (!s.booted) return;
+    Object.assign(s.view, { target: s.view.target >= 0.5 ? 0 : 1, wheelAt: 0 });
+  }, []);
+
+  // Zoom wheel, mouse wheel over it: gradual zoom (and no page scroll), snapping when it stops.
+  // A gesture that starts on the wheel stays on it until the scrolling stops (wheelAt is
+  // cleared by the snap), even though the zoom moves the wheel out from under the pointer.
+  useEffect(() => {
+    const el = wheelRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const s = live.current;
+      const v = s.view;
+      const onWheelButton = e.target instanceof Node && el.contains(e.target);
+      if (!onWheelButton && !v.wheelAt) return; // not ours: the page scrolls as usual
+      e.preventDefault();
+      e.stopPropagation();
+      if (!s.booted) return;
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      v.target = Math.max(0, Math.min(1, v.target - dy * VIEW_WHEEL)); // wheel up = closer, like a map
+      v.wheelAt = performance.now();
+    };
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    return () => window.removeEventListener("wheel", onWheel, { capture: true });
+  }, []);
+
+  /** Language selection: the console slides down and the cartridge floats up, both come back after */
+  const onLanguage = useCallback((open: boolean) => {
+    live.current.away = open;
+    setAway(open);
   }, []);
 
   const onInserted = useCallback(() => {
@@ -468,7 +535,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
       } else {
         s.approachSmooth += (s.approach - s.approachSmooth) * 0.08;
         // eased, so after a power off the console glides back down
-        const target = s.entered || s.reduced ? lowLift * (1 - 0.25 * s.approachSmooth) : below;
+        const target = (s.entered && !s.away) || s.reduced ? lowLift * (1 - 0.25 * s.approachSmooth) : below;
         s.lift += (target - s.lift) * (s.reduced ? 1 : 0.1);
       }
 
@@ -482,17 +549,19 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
       } else if (s.mode === "title") {
         drawTitle(ctx, t, owner, !experiences.length);
       } else if (s.mode === "menu") {
-        s.menuHit = drawMenu(ctx, t, "MENU", [{ label: "START" }, { label: "LIVELLI" }], s.menuSel, [
-          { label: "A OK", button: "a" },
-          { label: "B INDIETRO", button: "b" },
+        const m = menuText.current;
+        s.menuHit = drawMenu(ctx, t, m.menu, [{ label: m.start }, { label: m.levels }], s.menuSel, [
+          { label: m.ok, button: "a" },
+          { label: m.back, button: "b" },
         ]);
       } else if (s.mode === "levels") {
+        const m = menuText.current;
         s.menuHit = drawMenu(
-          ctx, t, "LIVELLI",
-          levels.map((l) => ({ label: `${l.number} ${l.name}`, detail: String(l.items.length) })),
+          ctx, t, m.levels,
+          levels.map((l) => ({ label: `${l.number} ${l.short}`, detail: String(l.items.length) })),
           s.levelSel, [
-            { label: "A GIOCA", button: "a" },
-            { label: "B INDIETRO", button: "b" },
+            { label: m.play, button: "a" },
+            { label: m.back, button: "b" },
           ],
         );
       } else if (s.stages.length) {
@@ -526,6 +595,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
           colors: level.items.map((e) => e.color),
           levelNumber: level.number,
           levelName: level.name,
+          levelShort: level.short,
           nextLevel: following ? { number: following.number, name: following.name } : null,
           progress: local,
           t,
@@ -545,6 +615,23 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
         }
       }
 
+      // Zoom wheel: follows the mouse wheel closely, then snaps; a click glides between the two positions
+      const v = s.view;
+      if (v.wheelAt && now - v.wheelAt > VIEW_SNAP_MS) {
+        v.target = v.target >= 0.5 ? 1 : 0;
+        v.wheelAt = 0;
+      }
+      if (s.reduced) v.value = Math.round(v.target);
+      else {
+        v.value += (v.target - v.value) * (1 - Math.exp(-dt * (v.wheelAt ? 20 : 6)));
+        if (Math.abs(v.target - v.value) < 0.002) v.value = v.target;
+      }
+      // the wheel turns with the zoom
+      if (v.turn !== v.value) {
+        v.turn = v.value;
+        wheelRef.current?.style.setProperty("--turn", v.value.toFixed(3));
+      }
+
       applyTransform(zoom);
 
       // overview open: the page stays still, like on the start screen (the wheel moves the selection instead)
@@ -561,8 +648,11 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
       // Experience page: fades in at the end of the zoom
       const overlay = overlayRef.current!;
       const opacity = Math.max(0, Math.min(1, (zoom - 0.7) / 0.3));
-      overlay.style.opacity = String(opacity);
-      overlay.dataset.open = String(opacity > 0.5);
+      // only touch the DOM when something changes: even an equal write makes the browser re-check styles
+      const op = String(opacity);
+      if (overlay.style.opacity !== op) overlay.style.opacity = op;
+      const open = String(opacity > 0.5);
+      if (overlay.dataset.open !== open) overlay.dataset.open = open;
       const shown = opacity > 0 ? zoomKey : "";
       if (shown !== s.shownDetail || manual !== s.shownManual) {
         s.shownDetail = shown;
@@ -579,23 +669,28 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
       const s = live.current;
       const device = deviceRef.current!;
       const tilt = s.tilt;
-      if (performance.now() - tilt.lastMove > TILT_IDLE_MS) tilt.tx = tilt.ty = 0;
+      const now = performance.now();
+      if (now - tilt.lastMove > TILT_IDLE_MS) tilt.tx = tilt.ty = 0;
       // ease towards the target, then stop exactly on it: a transform that keeps changing by tiny
       // amounts is treated by the browser as an animation and kept at low resolution (blurry)
       tilt.x = Math.abs(tilt.tx - tilt.x) < 0.02 ? tilt.tx : tilt.x + (tilt.tx - tilt.x) * 0.08;
       tilt.y = Math.abs(tilt.ty - tilt.y) < 0.02 ? tilt.ty : tilt.y + (tilt.ty - tilt.y) * 0.08;
-      const tiltCss = s.reduced ? "" : ` rotateX(${(tilt.x * (1 - zoom)).toFixed(2)}deg) rotateY(${(tilt.y * (1 - zoom)).toFixed(2)}deg)`;
+      const view = s.view.value; // zoom wheel: 0 = whole console, 1 = the screen fills the page
+      const piece = s.reduced || !s.zoomRect ? 0 : zoom; // zoom into a piece (its page)
+      const lean = 1 - Math.max(piece, view); // no tilt while zoomed
+      const tiltCss = s.reduced ? "" : ` rotateX(${(tilt.x * lean).toFixed(2)}deg) rotateY(${(tilt.y * lean).toFixed(2)}deg)`;
+      const lift = Math.round(s.lift);
 
-      const now = performance.now();
-      if (zoom <= 0.0005 || s.reduced || !s.zoomRect) {
+      if (piece <= 0.0005 && view <= 0.0005) {
         // Centred in the page, the console often starts at a fraction of a pixel, and the browser
         // then smooths all its text. Shift it onto whole device pixels.
-        const lift = Math.round(s.lift);
         const still = tilt.x === 0 && tilt.y === 0 && lift === s.prevLift;
         s.prevLift = lift;
-        // measured once each time the console comes to rest, not on every frame
+        if (!still) s.stillSince = 0;
+        else if (!s.stillSince) s.stillSince = now;
+        // measured once each time the console has settled (the last tilted frame is gone), not on every frame
         if (!still) s.measured = false;
-        else if (!s.measured) {
+        else if (!s.measured && now - s.stillSince > 100) {
           s.measured = true;
           const r = device.getBoundingClientRect();
           const dpr = window.devicePixelRatio || 1;
@@ -605,37 +700,50 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
           s.snap.y = +(Math.round(by * dpr) / dpr - by).toFixed(3);
           s.restCanvas = canvas.getBoundingClientRect();
         }
-        if (!still) s.stillSince = 0;
-        else if (!s.stillSince) s.stillSince = now;
         // at rest: a plain 2D shift and no will-change, so the browser repaints at full resolution
-        const rest = still && now - s.stillSince > 250;
         setTransform(
           device,
           still ? `translate(${s.snap.x}px, ${s.snap.y + lift}px)` : `translate3d(${s.snap.x}px, ${s.snap.y + lift}px, 0)${tiltCss}`,
         );
-        const wc = rest ? "auto" : "transform";
-        if (device.style.willChange !== wc) device.style.willChange = wc;
+        setWillChange(device, still && now - s.stillSince > 250);
         return;
       }
-      s.stillSince = 0;
-      if (device.style.willChange !== "transform") device.style.willChange = "transform";
-      const rest = s.restCanvas ?? canvas.getBoundingClientRect();
+      s.prevLift = NaN;
+      s.measured = false;
+
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const u = device.offsetWidth / 100;
-      const gap = GAP_U * u;
-      const m0 = PERSPECTIVE / (PERSPECTIVE + gap); // the screen looks smaller: it's deeper
 
-      const r = s.zoomRect;
-      const sx = rest.left + ((r.x + r.w / 2) / SCREEN_W) * rest.width;
-      const sy = rest.top + ((r.y + r.h / 2) / SCREEN_H) * rest.height;
-      const size = Math.max((r.w / SCREEN_W) * rest.width, (r.h / SCREEN_H) * rest.height);
-      const k = (ZOOM_FILL * Math.min(vw, vh)) / size;
-      const M = m0 * k; // magnification needed on the screen plane
-      const depth = PERSPECTIVE + gap - PERSPECTIVE / M;
-      const tx = -(sx - vw / 2) / m0;
-      const ty = -(sy - vh / 2) / m0;
-      setTransform(device, `translate3d(${(tx * zoom).toFixed(2)}px, ${(ty * zoom).toFixed(2)}px, ${(depth * zoom).toFixed(2)}px)${tiltCss}`);
+      // Wheel zoom: the console moves towards the viewer (true 3D, like the piece zoom) until the
+      // screen and its frame fill the page; the face is at depth 0, so magnification = P / (P - depth)
+      const kView = Math.min((0.96 * vh) / (VIEW_FRAME.h * u), (0.96 * vw) / (VIEW_FRAME.w * u));
+      let x = s.snap.x;
+      let y = s.snap.y + lift + (DEVICE_CENTER_Y - VIEW_FRAME.cy) * u * view;
+      let z = (PERSPECTIVE - PERSPECTIVE / kView) * view;
+
+      // Piece zoom (its experience page), from wherever the wheel left the console
+      if (piece > 0 && s.zoomRect) {
+        const rest = s.restCanvas ?? canvas.getBoundingClientRect();
+        const gap = GAP_U * u;
+        const m0 = PERSPECTIVE / (PERSPECTIVE + gap); // the screen looks smaller: it's deeper
+        const r = s.zoomRect;
+        const sx = rest.left + ((r.x + r.w / 2) / SCREEN_W) * rest.width;
+        const sy = rest.top + ((r.y + r.h / 2) / SCREEN_H) * rest.height;
+        const size = Math.max((r.w / SCREEN_W) * rest.width, (r.h / SCREEN_H) * rest.height);
+        const k = (ZOOM_FILL * Math.min(vw, vh)) / size;
+        const M = m0 * k; // magnification needed on the screen plane
+        const depth = PERSPECTIVE + gap - PERSPECTIVE / M;
+        x += (-(sx - vw / 2) / m0 - x) * piece;
+        y += (-(sy - vh / 2) / m0 - y) * piece;
+        z += (depth - z) * piece;
+      }
+      const value = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px)${tiltCss}`;
+      // once the zoom has settled, drop will-change: the browser repaints the text sharp at the new size
+      if (device.dataset.transform !== value) s.stillSince = 0;
+      else if (!s.stillSince) s.stillSince = now;
+      setTransform(device, value);
+      setWillChange(device, s.stillSince > 0 && now - s.stillSince > 250);
     };
 
     raf = requestAnimationFrame(frame);
@@ -668,8 +776,10 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
         onInserted={onInserted}
         photo={CARD_PHOTO}
         owner={owner}
+        label={labels.aria.cartridge}
         hidden={inserted}
         active={entered}
+        away={away}
       />
       <div className={styles.backdrop} data-on={inserted} aria-hidden>
         <span className={styles.grid} />
@@ -677,7 +787,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
         <span className={styles.pulse} />
       </div>
       <div className={styles.stage} onPointerMove={onPointerMove}>
-        <TerminalIntro owner={owner} inserted={inserted} onLoaded={onLoaded} />
+        <TerminalIntro owner={owner} inserted={inserted} onLoaded={onLoaded} onLanguage={onLanguage} />
         <div ref={deviceRef} className={styles.device}>
           <Edges />
           <div className={styles.lcd}>
@@ -689,7 +799,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
               onClick={onCanvasClick}
               onPointerMove={onCanvasPointer}
               onPointerLeave={() => (live.current.pointer = null)}
-              aria-label="Schermo del portfolio"
+              aria-label={labels.aria.screen}
             />
             <div className={styles.lcdTexture} aria-hidden />
             <div className={styles.lcdShade} aria-hidden />
@@ -704,20 +814,28 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
             className={styles.power}
             data-on={mode !== "off"}
             onClick={powerOff}
-            aria-label="Spegni ed espelli la cartuccia"
+            aria-label={labels.aria.power}
             tabIndex={mode === "off" ? -1 : 0}
           >
             <span>OFF</span>
           </button>
+          <button
+            ref={wheelRef}
+            type="button"
+            className={styles.volume}
+            onClick={toggleView}
+            aria-label={labels.aria.zoom}
+            tabIndex={mode === "off" ? -1 : 0}
+          />
           <Face powered={mode !== "off"} />
           <div className={styles.glass} />
 
           <div className={styles.dpad}>
             <DpadShape />
-            <button type="button" aria-label="Su" className={`${styles.dpadHit} ${styles.up}`} onClick={() => press("up")} />
-            <button type="button" aria-label="Giù" className={`${styles.dpadHit} ${styles.down}`} onClick={() => press("down")} />
-            <button type="button" aria-label="Sinistra" className={`${styles.dpadHit} ${styles.left}`} onClick={() => press("left")} />
-            <button type="button" aria-label="Destra" className={`${styles.dpadHit} ${styles.right}`} onClick={() => press("right")} />
+            <button type="button" aria-label={labels.aria.up} className={`${styles.dpadHit} ${styles.up}`} onClick={() => press("up")} />
+            <button type="button" aria-label={labels.aria.down} className={`${styles.dpadHit} ${styles.down}`} onClick={() => press("down")} />
+            <button type="button" aria-label={labels.aria.left} className={`${styles.dpadHit} ${styles.left}`} onClick={() => press("left")} />
+            <button type="button" aria-label={labels.aria.right} className={`${styles.dpadHit} ${styles.right}`} onClick={() => press("right")} />
           </div>
           <button type="button" aria-label="A" className={`${styles.control} ${styles.round} ${styles.btnA}`} onClick={() => press("a")} />
           <button type="button" aria-label="B" className={`${styles.control} ${styles.round} ${styles.btnB}`} onClick={() => press("b")} />
@@ -736,7 +854,7 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
         {shown && (
           <article className={styles.page}>
             <div className={styles.pageArea}>
-              Livello {detailLevel!.number} · {detailLevel!.name} · {detail!.index + 1}/{detailLevel!.items.length}
+              {labels.page.level} {detailLevel!.number} · {detailLevel!.name} · {detail!.index + 1}/{detailLevel!.items.length}
             </div>
             <h2 className={styles.pageTitle}>{shown.title}</h2>
             <div className={styles.pageMeta}>
@@ -751,10 +869,10 @@ export default function PortfolioConsole({ experiences, owner }: { experiences: 
             ))}
             {detail!.manual ? (
               <button type="button" className={styles.close} onClick={closeManual}>
-                B · Chiudi
+                {labels.page.close}
               </button>
             ) : (
-              <div className={styles.pageHint}>Continua a scorrere ↓</div>
+              <div className={styles.pageHint}>{labels.page.keepScrolling}</div>
             )}
           </article>
         )}
@@ -807,6 +925,10 @@ function Face({ powered }: { powered: boolean }) {
       {/* power LED, on the bezel below the screen */}
       <circle cx="12" cy="111.9" r="0.75" fill={powered ? "#ff3b3b" : "#5b4a4e"} />
       {powered && <circle cx="12" cy="111.9" r="1.8" fill="#ff3b3b" opacity="0.25" />}
+      {/* next to the zoom wheel on the right edge */}
+      <text transform="translate(97.6 23.5) rotate(90)" className={styles.logoSmall} textAnchor="middle">
+        ZOOM
+      </text>
       <text x="13.6" y="112.7" className={styles.logoSmall} style={{ fill: "#d8d6dc" }}>
         PWR
       </text>

@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "title": "Niccolò Kadera – Portfolio",
+    "description": "Portfolio di Niccolò Kadera"
+  },
+  "language": {
+    "label": "Lingua",
+    "it": "IT",
+    "en": "EN"
+  },
+  "console": {
+    "screen": {
+      "pressStart": "PREMI START",
+      "startEnter": "START / INVIO",
+      "noExperiences": "NESSUNA ESPERIENZA",
+      "menu": "MENU",
+      "start": "START",
+      "levels": "LIVELLI",
+      "ok": "A OK",
+      "back": "B INDIETRO",
+      "play": "A GIOCA",
+      "block": "BLOCCO",
+      "level": "LIVELLO",
+      "scroll": "SCORRI v",
+      "levelUp": "LEVEL UP!",
+      "complete": "COMPLETATO!",
+      "toMenu": "A MENU",
+      "confirm": "A O CLICK PER CONFERMARE",
+      "close": "B CHIUDI"
+    },
+    "areas": {
+      "work": "Esperienze lavorative",
+      "sideWork": "Altre esperienze lavorative",
+      "education": "Studi",
+      "studyAbroad": "Esperienze di studio all'estero e certificazioni",
+      "projects": "Progetti",
+      "certifications": "Certificazioni",
+      "other": "Altro"
+    },
+    "areasShort": {
+      "work": "Lavoro",
+      "sideWork": "Altro lavoro",
+      "education": "Studi",
+      "studyAbroad": "Estero",
+      "projects": "Progetti",
+      "certifications": "Certificazioni",
+      "other": "Altro"
+    },
+    "page": {
+      "level": "Livello",
+      "close": "B · Chiudi",
+      "keepScrolling": "Continua a scorrere ↓"
+    },
+    "aria": {
+      "screen": "Schermo del portfolio",
+      "power": "Spegni ed espelli la cartuccia",
+      "zoom": "Rotella zoom: clicca o scorri per ingrandire lo schermo",
+      "up": "Su",
+      "down": "Giù",
+      "left": "Sinistra",
+      "right": "Destra",
+      "cartridge": "Cartuccia: trascinala nel Gamefolio per accenderlo"
+    },
+    "present": "oggi"
+  }
+}

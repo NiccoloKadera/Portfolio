@@ -10,7 +10,8 @@
     "createsuperuser": "tsx manage/createsuperuser.ts",
     "postinstall": "prisma generate",
     "setUpBase": "tsx manage/setUpBase.ts",
-    "setUpClean": "tsx manage/setUpClean.ts"
+    "setUpClean": "tsx manage/setUpClean.ts",
+    "importDjango": "tsx manage/importDjango.ts"
   },
   "dependencies": {
     "@premieroctet/next-admin": "^8.4.3",
@@ -20,6 +21,7 @@
     "better-auth": "^1.7.31",
     "image-size": "^2.4.0",
     "next": "16.5.3",
+    "next-intl": "^4.17.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"
@@ -28,11 +30,13 @@
     "@premieroctet/next-admin-generator-prisma": "^1.1.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "pg": "^8.23.1",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",

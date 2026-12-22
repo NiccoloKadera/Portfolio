@@ -1,4 +1,7 @@
 // Experiences: jobs, education, projects, certifications…
+// Translatable text has one field per language: …En (English, the default language, required
+// where the text is required) and …It (Italian, optional: empty = the English one).
+// description is the text used in the PDFs (CV); the portfolio shows the sections.
 // An experience has an ordered list of sections, a cover image,
 // an image gallery and attachments.
 
@@ -24,13 +27,19 @@ enum DatePrecision {
 }
 
 model Experience {
-  id      String         @id @default(cuid())
-  slug    String         @unique
-  type    ExperienceType
-  title   String
-  role    String? // ex position
-  summary String? // short text for lists and cards
-  color   String? // hex, e.g. #ff7a45: the colour of its block in the portfolio
+  id        String         @id @default(cuid())
+  slug      String         @unique
+  type      ExperienceType
+  titleEn   String
+  titleIt   String?
+  roleEn    String? // ex position
+  roleIt    String?
+  summaryEn String? // short text for lists and cards
+  summaryIt String?
+
+  descriptionEn String? // text for the PDFs (CV): the portfolio shows the sections instead
+  descriptionIt String?
+  color         String? // hex, e.g. #ff7a45: the colour of its block in the portfolio
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -66,8 +75,10 @@ model ExperienceSection {
   experienceId String
   experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
 
-  title     String?
-  content   String // Markdown
+  titleEn   String?
+  titleIt   String?
+  contentEn String // Markdown
+  contentIt String? // Markdown
   sortOrder Int     @default(0)
 
   images ExperienceSectionImage[]
@@ -124,7 +135,8 @@ model ExperienceAttachment {
   experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
 
   type   AttachmentType
-  name   String
+  nameEn String
+  nameIt String?
   url    String? // external link / embed
   fileId String? // uploaded file
   file   Media?         @relation(fields: [fileId], references: [id], onDelete: SetNull)

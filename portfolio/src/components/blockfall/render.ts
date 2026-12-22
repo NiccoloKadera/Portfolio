@@ -27,6 +27,37 @@ export const T = {
 };
 
 type Ctx = CanvasRenderingContext2D;
+
+/* ---------- Text shown on the screen, in the page language (set by the console component) ---------- */
+export type ScreenLabels = {
+  pressStart: string;
+  startEnter: string;
+  noExperiences: string;
+  block: string;
+  level: string;
+  scroll: string;
+  levelUp: string;
+  complete: string;
+  toMenu: string;
+  confirm: string;
+  close: string;
+};
+const L: ScreenLabels = {
+  pressStart: "PREMI START",
+  startEnter: "START / INVIO",
+  noExperiences: "NESSUNA ESPERIENZA",
+  block: "BLOCCO",
+  level: "LIVELLO",
+  scroll: "SCORRI v",
+  levelUp: "LEVEL UP!",
+  complete: "COMPLETATO!",
+  toMenu: "A MENU",
+  confirm: "A O CLICK PER CONFERMARE",
+  close: "B CHIUDI",
+};
+export function setScreenLabels(labels: ScreenLabels) {
+  for (const k of Object.keys(L) as (keyof ScreenLabels)[]) L[k] = labels[k];
+}
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /* ---------- Colours ---------- */
@@ -231,12 +262,12 @@ export function drawTitle(ctx: Ctx, t: number, owner: string, empty: boolean) {
   drawText(ctx, owner, SCREEN_W / 2, 70, PAL.text, 1, "center");
 
   if (empty) {
-    drawText(ctx, "NESSUNA ESPERIENZA", SCREEN_W / 2, 112, PAL.text, 1, "center");
+    drawText(ctx, L.noExperiences, SCREEN_W / 2, 112, PAL.text, 1, "center");
     drawText(ctx, "YARN SETUPBASE", SCREEN_W / 2, 122, PAL.dim, 1, "center");
   } else if (blink(t)) {
-    drawText(ctx, "PREMI START", SCREEN_W / 2, 116, PAL.text, 1, "center");
+    drawText(ctx, L.pressStart, SCREEN_W / 2, 116, PAL.text, 1, "center");
   }
-  drawText(ctx, "START / INVIO", SCREEN_W / 2, 160, PAL.dim, 1, "center");
+  drawText(ctx, L.startEnter, SCREEN_W / 2, 160, PAL.dim, 1, "center");
 }
 
 /* ---------- Menus ---------- */
@@ -286,6 +317,8 @@ export type GameView = {
   /** level number (1-based) and area name */
   levelNumber: number;
   levelName: string;
+  /** shorter area name for the status bar */
+  levelShort: string;
   /** the level after this one, when playing every area in a row */
   nextLevel: { number: number; name: string } | null;
   /** 0..N: index of the experience + fraction of its segment; N..N+1: clear + level up */
@@ -351,7 +384,20 @@ function bricks(ctx: Ctx, r: Rect) {
 }
 
 /** Framed box with centred lines of text, in the middle of the well */
-function banner(ctx: Ctx, lines: { text: string; color: string; scale?: number }[], at = 0.38) {
+function banner(ctx: Ctx, input: { text: string; color: string; scale?: number }[], at = 0.38) {
+  // text too wide for the screen goes on more lines, split between words
+  const maxW = SCREEN_W - 24;
+  const lines = input.flatMap((l) => {
+    const scale = l.scale ?? 1;
+    if (textWidth(l.text, scale) <= maxW) return [l];
+    const out: string[] = [];
+    for (const word of l.text.split(/\s+/)) {
+      const last = out.length - 1;
+      if (last >= 0 && textWidth(`${out[last]} ${word}`, scale) <= maxW) out[last] += ` ${word}`;
+      else out.push(word);
+    }
+    return out.map((text) => ({ ...l, text }));
+  });
   const h = lines.reduce((a, l) => a + 5 * (l.scale ?? 1) + 5, 9);
   const w = Math.max(...lines.map((l) => textWidth(l.text, l.scale ?? 1))) + 16;
   const r = { x: Math.floor(SCREEN_W / 2 - w / 2), y: WELL.y + Math.floor(WELL.h * at - h / 2), w, h };
@@ -447,10 +493,10 @@ export function drawGame(ctx: Ctx, g: GameView): Geometry {
   // Status bar: block on the left, next piece in the middle, level on the right
   const current = Math.min(active ?? Math.max(0, landed - 1), N - 1);
   const next = active !== null ? (active + 1 < N ? active + 1 : null) : landed < N ? landed : null;
-  drawText(ctx, "BLOCCO", 4, 2, PAL.dim);
+  drawText(ctx, L.block, 4, 2, PAL.dim);
   drawText(ctx, `${Math.min(current + 1, N)}/${N}`, 4, 9, PAL.text);
-  drawText(ctx, `LIVELLO ${g.levelNumber}`, SCREEN_W - 4, 2, PAL.dim, 1, "right");
-  drawText(ctx, g.levelName, SCREEN_W - 4, 9, PAL.text, 1, "right");
+  drawText(ctx, `${L.level} ${g.levelNumber}`, SCREEN_W - 4, 2, PAL.dim, 1, "right");
+  drawText(ctx, g.levelShort, SCREEN_W - 4, 9, PAL.text, 1, "right");
 
   const nextBox = NEXT_BOX;
   ctx.fillStyle = PAL.well;
@@ -467,22 +513,22 @@ export function drawGame(ctx: Ctx, g: GameView): Geometry {
   // Level intro, level up, game complete
   if (progress < 0.3) {
     banner(ctx, [
-      { text: `LIVELLO ${g.levelNumber}`, color: PAL.dim },
+      { text: `${L.level} ${g.levelNumber}`, color: PAL.dim },
       { text: g.levelName, color: PAL.text, scale: 2 },
-      { text: blink(t, 0.8) ? "SCORRI v" : "", color: PAL.dim },
+      { text: blink(t, 0.8) ? L.scroll : "", color: PAL.dim },
     ], 0.72); // low in the empty well: pieces now fall from the top
   } else if (finished && clearT >= 0.55) {
     if (g.nextLevel) {
       banner(ctx, [
-        { text: blink(t, 2.5) ? "LEVEL UP!" : "", color: PAL.accent, scale: 2 },
-        { text: `LIVELLO ${g.nextLevel.number}`, color: PAL.dim },
+        { text: blink(t, 2.5) ? L.levelUp : "", color: PAL.accent, scale: 2 },
+        { text: `${L.level} ${g.nextLevel.number}`, color: PAL.dim },
         { text: g.nextLevel.name, color: PAL.text },
       ]);
     } else {
       banner(ctx, [
-        { text: "COMPLETATO!", color: PAL.accent, scale: 2 },
-        { text: `LIVELLO ${g.levelNumber} · ${g.levelName}`, color: PAL.dim },
-        { text: blink(t) ? "A MENU" : "", color: PAL.text },
+        { text: L.complete, color: PAL.accent, scale: 2 },
+        { text: `${L.level} ${g.levelNumber} · ${g.levelName}`, color: PAL.dim },
+        { text: blink(t) ? L.toMenu : "", color: PAL.text },
       ]);
     }
   }
@@ -549,7 +595,7 @@ export function overviewLayout(items: OverviewItem[]): OverviewLayout {
   for (const it of items) {
     if (it.group !== group) {
       if (group !== -1) y += (col > 0 ? OV.cell : 0) + OV.groupGap;
-      headers.push({ y, text: `LIVELLO ${it.level} ${it.levelName}` });
+      headers.push({ y, text: `${L.level} ${it.level} ${it.levelName}` });
       y += OV.header;
       col = 0;
       group = it.group;
@@ -606,7 +652,7 @@ export function drawOverview(
   if (it) {
     const lines = wrapText(it.title, 34, 2);
     lines.forEach((line, k) => drawText(ctx, line, SCREEN_W / 2, 2 + k * 7, PAL.text, 1, "center"));
-    drawText(ctx, `LIVELLO ${it.level} · ${it.index + 1}/${it.count}`, SCREEN_W / 2, 17, PAL.dim, 1, "center");
+    drawText(ctx, `${L.level} ${it.level} · ${it.index + 1}/${it.count}`, SCREEN_W / 2, 17, PAL.dim, 1, "center");
   }
   ctx.fillStyle = PAL.frame;
   ctx.fillRect(4, 24, SCREEN_W - 8, 1);
@@ -656,13 +702,13 @@ export function drawOverview(
   let confirm: Rect | null = null;
   let close: Rect;
   if (armed) {
-    const label = "A O CLICK PER CONFERMARE";
+    const label = L.confirm;
     const w = textWidth(label);
     if (blink(t, 1.5)) drawText(ctx, label, SCREEN_W / 2, y, PAL.text, 1, "center");
     confirm = { x: Math.floor(SCREEN_W / 2 - w / 2) - 5, y: y - 5, w: w + 10, h: 17 };
     close = { x: 0, y: 0, w: 0, h: 0 };
   } else {
-    const label = "B CHIUDI";
+    const label = L.close;
     const w = textWidth(label);
     drawText(ctx, label, SCREEN_W / 2, y, PAL.dim, 1, "center");
     close = { x: Math.floor(SCREEN_W / 2 - w / 2) - 5, y: y - 5, w: w + 10, h: 17 };

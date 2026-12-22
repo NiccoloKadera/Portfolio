@@ -56,9 +56,10 @@ async function main() {
       data: {
         slug: `seed-${String(i + 1).padStart(3, "0")}-${name.toLowerCase().replace(/\s+/g, "-")}`,
         type,
-        title: name,
-        role: type === "EDUCATION" || type === "STUDY_ABROAD" ? "Student" : pick(r, ROLES),
-        summary: sentence(r),
+        titleEn: name, // lorem ipsum: the same text in both languages
+        titleIt: name,
+        roleEn: type === "EDUCATION" || type === "STUDY_ABROAD" ? "Student" : pick(r, ROLES),
+        summaryEn: sentence(r),
         color: COLORS[i % COLORS.length],
         organizationId: pick(r, orgs).id,
         startDate: start,
@@ -69,8 +70,8 @@ async function main() {
         isSeed: true,
         sections: {
           create: Array.from({ length: int(r, 1, 3) }, (_, s) => ({
-            title: title(r),
-            content: paragraph(r),
+            titleEn: title(r),
+            contentEn: paragraph(r),
             sortOrder: s,
           })),
         },

@@ -8,24 +8,35 @@ export const options: NextAdminOptions = {
   title: "Portfolio Admin",
   model: {
     Experience: {
-      toString: (e) => e.title,
+      toString: (e) => e.titleEn,
       title: "Experiences",
       list: {
-        display: ["title", "type", "organization", "startDate", "published", "sortOrder"],
-        search: ["title", "summary", "role"],
+        display: ["titleEn", "titleIt", "type", "organization", "startDate", "published", "sortOrder"],
+        search: ["titleEn", "titleIt", "summaryEn", "summaryIt", "roleEn", "roleIt"],
         defaultSort: { field: "sortOrder", direction: "asc" },
       },
       edit: {
         fields: {
           color: { format: "color", helperText: "Colour of its block in the portfolio" },
+          descriptionEn: { format: "textarea", helperText: "Text for the PDFs (CV). The portfolio shows the sections." },
+          descriptionIt: { format: "textarea", helperText: "Italian text for the PDFs (empty = the English one)" },
+          titleIt: { helperText: "Italian title (empty = the English one)" },
+          roleIt: { helperText: "Italian role (empty = the English one)" },
+          summaryIt: { helperText: "Italian summary (empty = the English one)" },
           isSeed: { disabled: true, helperText: "Test data from `yarn setUpBase`" },
         },
       },
     },
     ExperienceSection: {
-      toString: (s) => s.title ?? "Section",
+      toString: (s) => s.titleEn ?? "Section",
       title: "Experience sections",
-      list: { display: ["title", "experience", "sortOrder"] },
+      list: { display: ["titleEn", "experience", "sortOrder"] },
+      edit: {
+        fields: {
+          contentEn: { format: "textarea", helperText: "Markdown" },
+          contentIt: { format: "textarea", helperText: "Italian version, Markdown (empty = the English one)" },
+        },
+      },
     },
     Organization: {
       toString: (o) => o.name,
@@ -86,11 +97,11 @@ export const options: NextAdminOptions = {
       },
     },
     Language: {
-      toString: (l) => l.name,
-      list: { display: ["name", "level", "sortOrder"] },
+      toString: (l) => l.nameEn,
+      list: { display: ["nameEn", "nameIt", "level", "sortOrder"] },
     },
     LanguageCertificate: {
-      toString: (c) => c.title,
+      toString: (c) => c.titleEn,
     },
     ContactMessage: {
       toString: (c) => `${c.firstName} – ${c.email}`,

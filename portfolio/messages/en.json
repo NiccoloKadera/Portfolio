@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "title": "Niccolò Kadera – Portfolio",
+    "description": "Niccolò Kadera's portfolio"
+  },
+  "language": {
+    "label": "Language",
+    "it": "IT",
+    "en": "EN"
+  },
+  "console": {
+    "screen": {
+      "pressStart": "PRESS START",
+      "startEnter": "START / ENTER",
+      "noExperiences": "NO EXPERIENCES",
+      "menu": "MENU",
+      "start": "START",
+      "levels": "LEVELS",
+      "ok": "A OK",
+      "back": "B BACK",
+      "play": "A PLAY",
+      "block": "BLOCK",
+      "level": "LEVEL",
+      "scroll": "SCROLL v",
+      "levelUp": "LEVEL UP!",
+      "complete": "COMPLETE!",
+      "toMenu": "A MENU",
+      "confirm": "A OR CLICK TO CONFIRM",
+      "close": "B CLOSE"
+    },
+    "areas": {
+      "work": "Work experience",
+      "sideWork": "Other work experience",
+      "education": "Education",
+      "studyAbroad": "Study abroad and certifications",
+      "projects": "Projects",
+      "certifications": "Certifications",
+      "other": "Other"
+    },
+    "areasShort": {
+      "work": "Work",
+      "sideWork": "Other work",
+      "education": "Education",
+      "studyAbroad": "Abroad",
+      "projects": "Projects",
+      "certifications": "Certifications",
+      "other": "Other"
+    },
+    "page": {
+      "level": "Level",
+      "close": "B · Close",
+      "keepScrolling": "Keep scrolling ↓"
+    },
+    "aria": {
+      "screen": "Portfolio screen",
+      "power": "Switch off and eject the cartridge",
+      "zoom": "Zoom wheel: click or scroll to zoom on the screen",
+      "up": "Up",
+      "down": "Down",
+      "left": "Left",
+      "right": "Right",
+      "cartridge": "Cartridge: drag it into the Gamefolio to switch it on"
+    },
+    "present": "present"
+  }
+}
