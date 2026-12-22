@@ -1,4 +1,4 @@
-// Contact form messages (merges Form_Contact and Form_Contact_Photo)
+// Contact form messages
 
 model ContactMessage {
   id        String  @id @default(cuid())
@@ -6,7 +6,6 @@ model ContactMessage {
   lastName  String?
   email     String
   message   String
-  photoId   String? // set when the message is about a specific photo
 
   readAt    DateTime?
   createdAt DateTime  @default(now())

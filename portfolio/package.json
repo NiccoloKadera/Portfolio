@@ -8,16 +8,21 @@
     "start": "next start",
     "lint": "eslint",
     "createsuperuser": "tsx manage/createsuperuser.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "setUpBase": "tsx manage/setUpBase.ts",
+    "setUpClean": "tsx manage/setUpClean.ts"
   },
   "dependencies": {
     "@premieroctet/next-admin": "^8.4.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@vercel/blob": "^3.0.1",
     "better-auth": "^1.7.31",
+    "image-size": "^2.4.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@premieroctet/next-admin-generator-prisma": "^1.1.0",

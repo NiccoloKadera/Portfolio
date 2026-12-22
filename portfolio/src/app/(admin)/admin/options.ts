@@ -1,4 +1,8 @@
-import type { NextAdminOptions } from "@premieroctet/next-admin";
+import type { NextAdminOptions, UploadedFile } from "@premieroctet/next-admin";
+import { deleteFile, uploadFile } from "@/lib/storage";
+
+const isUploadedFile = (v: unknown): v is UploadedFile =>
+  typeof v === "object" && v !== null && "buffer" in v;
 
 export const options: NextAdminOptions = {
   title: "Portfolio Admin",
@@ -10,6 +14,12 @@ export const options: NextAdminOptions = {
         display: ["title", "type", "organization", "startDate", "published", "sortOrder"],
         search: ["title", "summary", "role"],
         defaultSort: { field: "sortOrder", direction: "asc" },
+      },
+      edit: {
+        fields: {
+          color: { format: "color", helperText: "Colour of its block in the portfolio" },
+          isSeed: { disabled: true, helperText: "Test data from `yarn setUpBase`" },
+        },
       },
     },
     ExperienceSection: {
@@ -23,8 +33,57 @@ export const options: NextAdminOptions = {
       list: { display: ["name", "website"], search: ["name"] },
     },
     Media: {
-      toString: (m) => m.alt ?? m.url,
-      list: { display: ["url", "alt", "mimeType", "createdAt"], search: ["url", "alt"] },
+      toString: (m) => m.alt ?? m.storageKey ?? m.url,
+      list: {
+        display: ["url", "alt", "mimeType", "width", "height", "createdAt"],
+        search: ["url", "alt", "storageKey"],
+        defaultSort: { field: "createdAt", direction: "desc" },
+      },
+      edit: {
+        display: ["url", "alt", "storageKey", "mimeType", "size", "width", "height"],
+        fields: {
+          url: {
+            format: "file",
+            helperText: "Upload an image or a file: it is stored on Vercel Blob.",
+            handler: {
+              // Fallback only: the upload normally happens in hooks.beforeDb below
+              upload: async (buffer, infos) => (await uploadFile(buffer, infos.name, infos.type)).url,
+              deleteFile,
+              uploadErrorMessage: "Upload failed. Check BLOB_READ_WRITE_TOKEN.",
+            },
+          },
+          storageKey: { disabled: true },
+          mimeType: { disabled: true },
+          size: { disabled: true, helperText: "Bytes" },
+          width: { disabled: true },
+          height: { disabled: true },
+        },
+        hooks: {
+          // Upload here so we can also save path, type, size and image dimensions
+          async beforeDb(data) {
+            const file = Array.isArray(data.url) ? data.url.find(isUploadedFile) : undefined;
+            if (!file) return data;
+            const stored = await uploadFile(file.buffer, file.infos.name, file.infos.type);
+            return {
+              ...data,
+              url: stored.url,
+              storageKey: stored.storageKey,
+              mimeType: stored.mimeType,
+              size: String(stored.size),
+              width: stored.width === null ? null : String(stored.width),
+              height: stored.height === null ? null : String(stored.height),
+            };
+          },
+        },
+      },
+      middlewares: {
+        // Remove the old file from Blob when it is replaced or the record is deleted
+        edit: async (updated, current) => {
+          if (updated.url && updated.url !== current.url) await deleteFile(current.url);
+          return true;
+        },
+        delete: async (media) => deleteFile(media.url),
+      },
     },
     Language: {
       toString: (l) => l.name,

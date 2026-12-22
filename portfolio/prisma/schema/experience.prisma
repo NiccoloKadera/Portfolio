@@ -30,6 +30,7 @@ model Experience {
   title   String
   role    String? // ex position
   summary String? // short text for lists and cards
+  color   String? // hex, e.g. #ff7a45: the colour of its block in the portfolio
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -51,6 +52,7 @@ model Experience {
   published       Boolean @default(false)
   showInPortfolio Boolean @default(true)
   showInCv        Boolean @default(true)
+  isSeed          Boolean @default(false) // created by `yarn setUpBase`
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

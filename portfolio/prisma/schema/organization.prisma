@@ -11,6 +11,8 @@ model Organization {
   experiences  Experience[]
   certificates LanguageCertificate[]
 
+  isSeed Boolean @default(false) // created by `yarn setUpBase`
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

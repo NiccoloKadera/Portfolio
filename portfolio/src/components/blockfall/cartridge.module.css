@@ -1,0 +1,92 @@
+/* The cartridge. 1em = 1% of its width (--cw is set from JS) */
+
+.cart {
+  --cw: 220px;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.14);
+  font-size: calc(var(--cw) / 100);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  transform: translate3d(-200vw, 0, 0);
+}
+.cart[data-phase="dragged"] {
+  cursor: grabbing;
+}
+/* sliding into the slot: behind the console, so its plastic hides it */
+.cart[data-phase="slide"],
+.cart[data-phase="eject"] {
+  z-index: 0;
+  cursor: default;
+}
+.cart[data-phase="inside"],
+.cart[data-hidden="true"] {
+  display: none;
+}
+
+.shell {
+  position: absolute;
+  inset: 0;
+  border-radius: 3em 3em 5em 5em;
+  background: linear-gradient(160deg, #d6d3cd, #bdb9b2 55%, #a9a59e);
+  box-shadow:
+    0 1.6em 0 #8c8880, /* thickness */
+    0 1.6em 0 0.3em #7a766f,
+    0 4em 7em rgb(0 0 0 / 0.35),
+    inset 0 0.5em 0.4em rgb(255 255 255 / 0.55),
+    inset 0 -0.5em 0.6em rgb(0 0 0 / 0.12);
+}
+
+/* grip ridges on the top edge */
+.ridges {
+  position: absolute;
+  left: 8em;
+  right: 8em;
+  top: 4em;
+  height: 13em;
+  border-radius: 1em;
+  background: repeating-linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.14) 0 0.9em,
+    rgb(255 255 255 / 0.35) 0.9em 1.5em,
+    transparent 1.5em 2.6em
+  );
+}
+
+/* the label sticker, square, in a shallow recess */
+.label {
+  position: absolute;
+  left: 11em;
+  width: 78em;
+  top: 20.5em;
+  height: 78em;
+  border-radius: 3.2em;
+  overflow: hidden;
+  background: #111;
+  box-shadow:
+    inset 0 0.6em 0.8em rgb(0 0 0 / 0.3),
+    0 0.3em 0 rgb(255 255 255 / 0.5);
+}
+.label img {
+  object-fit: cover;
+  transform: scale(1.035); /* crops the black corners around the sticker */
+  pointer-events: none;
+}
+
+.arrow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3.6em;
+  text-align: center;
+  font-size: 6em;
+  line-height: 1;
+  color: rgb(0 0 0 / 0.18);
+  text-shadow: 0 0.06em 0 rgb(255 255 255 / 0.5);
+}

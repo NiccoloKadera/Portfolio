@@ -57,6 +57,32 @@
       "presentation": {
         "panel": "dedicated"
       }
+    },
+    {
+      "label": "Portfolio: setUpBase",
+      "type": "shell",
+      "command": "yarn setUpBase ${input:seedCount}",
+      "problemMatcher": [],
+      "presentation": {
+        "focus": true
+      }
+    },
+    {
+      "label": "Portfolio: setUpClean",
+      "type": "shell",
+      "command": "yarn setUpClean",
+      "problemMatcher": [],
+      "presentation": {
+        "focus": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "seedCount",
+      "type": "promptString",
+      "description": "How many test experiences?",
+      "default": "10"
     }
   ]
 }
