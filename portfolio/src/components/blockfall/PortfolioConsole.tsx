@@ -43,6 +43,28 @@ const textFont = VT323({ weight: "400", subsets: ["latin"], variable: "--font-pi
 const CARD_PHOTO = "/card/card_sticker.webp"; // the cartridge label
 const PERSPECTIVE = 1100; // px, same as .stage in the CSS
 const GAP_U = 3; // depth of the screen, in console units (--gap)
+
+/** LCD dot matrix: faint gaps between the 144 x 176 cells, drawn on whole device pixels.
+ *  As a CSS background the cell is a fractional number of pixels (e.g. 5.37): each tile is
+ *  rounded differently and at some window sizes lines double up. Here every line starts on the
+ *  same device pixel where the nearest-neighbour scaling of the game canvas starts a new cell.
+ *  `rect` is the screen as it appears (after the 3D perspective), so the grid lands 1:1. */
+function drawLcdGrid(grid: HTMLCanvasElement, rect: DOMRect) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(rect.width * dpr);
+  const h = Math.round(rect.height * dpr);
+  if (w <= 0 || h <= 0 || (grid.width === w && grid.height === h)) return;
+  grid.width = w;
+  grid.height = h;
+  const g = grid.getContext("2d")!;
+  g.fillStyle = "rgb(255 255 255 / 0.11)";
+  const cw = w / SCREEN_W;
+  const ch = h / SCREEN_H;
+  const lw = Math.max(1, Math.round(cw * 0.13));
+  const lh = Math.max(1, Math.round(ch * 0.13));
+  for (let i = 0; i < SCREEN_W; i++) g.fillRect(Math.round(i * cw), 0, lw, h);
+  for (let j = 0; j < SCREEN_H; j++) g.fillRect(0, Math.round(j * ch), w, lh);
+}
 const SEGMENT_VH = 1.6; // scroll length of one experience, in viewport heights
 const ZOOM_FILL = 0.55; // the zoomed piece covers this share of the viewport
 
@@ -153,6 +175,7 @@ export default function PortfolioConsole({
   const segment = viewportH * SEGMENT_VH;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const gridRef = useRef<HTMLCanvasElement>(null);
   const deviceRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<HTMLButtonElement>(null);
@@ -178,6 +201,7 @@ export default function PortfolioConsole({
     stillSince: 0,
     prevLift: NaN,
     measured: false, // snap and canvas position read for this rest (reading them forces a layout)
+    gridFor: "", // zoomed transform the LCD grid was last drawn for
     /** zoom wheel: value 0 (whole console) … 1 (the screen fills the page), target, last wheel step */
     view: { value: 0, target: 0, wheelAt: 0, turn: NaN },
     shownDetail: "",
@@ -714,6 +738,8 @@ export default function PortfolioConsole({
           s.snap.x = +(Math.round(bx * dpr) / dpr - bx).toFixed(3);
           s.snap.y = +(Math.round(by * dpr) / dpr - by).toFixed(3);
           s.restCanvas = canvas.getBoundingClientRect();
+          s.gridFor = "";
+          drawLcdGrid(gridRef.current!, s.restCanvas);
         }
         // at rest: a plain 2D shift and no will-change, so the browser repaints at full resolution
         setTransform(
@@ -759,6 +785,11 @@ export default function PortfolioConsole({
       else if (!s.stillSince) s.stillSince = now;
       setTransform(device, value);
       setWillChange(device, s.stillSince > 0 && now - s.stillSince > 250);
+      // zoom settled: redraw the grid at the size the screen now has on the page
+      if (s.stillSince > 0 && now - s.stillSince > 250 && s.gridFor !== value) {
+        s.gridFor = value;
+        drawLcdGrid(gridRef.current!, canvas.getBoundingClientRect());
+      }
     };
 
     raf = requestAnimationFrame(frame);
@@ -816,6 +847,7 @@ export default function PortfolioConsole({
               onPointerLeave={() => (live.current.pointer = null)}
               aria-label={labels.aria.screen}
             />
+            <canvas ref={gridRef} className={styles.lcdGrid} width={0} height={0} aria-hidden />
             <div className={styles.lcdTexture} aria-hidden />
             <div className={styles.lcdShade} aria-hidden />
           </div>

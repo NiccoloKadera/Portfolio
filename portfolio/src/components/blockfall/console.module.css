@@ -151,6 +151,16 @@
   pointer-events: auto;
 }
 
+/* ---------- LCD dot matrix (drawn by drawLcdGrid in PortfolioConsole.tsx) ---------- */
+.lcdGrid {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  top: calc(var(--u) * 6.44);
+  width: calc(var(--u) * 76);
+  height: calc(var(--u) * 92.89);
+  pointer-events: none;
+}
+
 /* ---------- LCD texture, over the pixel area only (the margin stays plain) ---------- */
 .lcdTexture {
   position: absolute;
@@ -160,9 +170,7 @@
   height: calc(var(--u) * 92.89);
   pointer-events: none;
   background:
-    /* dot matrix: faint gaps between the 144 x 176 cells */
-    linear-gradient(90deg, rgb(255 255 255 / 0.11) 0 13%, transparent 13%) 0 0 / calc(100% / 144) 100%,
-    linear-gradient(rgb(255 255 255 / 0.11) 0 13%, transparent 13%) 0 0 / 100% calc(100% / 176),
+    /* the dot matrix is the .lcdGrid canvas, drawn on whole device pixels from JS */
     /* fine grain of the polariser: one image over the whole area (same density as before).
        Repeated tiles left visible seams on iPad (Safari), a grid of large squares */
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='760' height='929' viewBox='0 0 760 929' preserveAspectRatio='none'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.22 0 0 0 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>") 0 0 / 100% 100% no-repeat,
