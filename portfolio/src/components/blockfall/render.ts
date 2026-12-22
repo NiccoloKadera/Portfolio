@@ -400,14 +400,16 @@ function banner(ctx: Ctx, input: { text: string; color: string; scale?: number }
   });
   const h = lines.reduce((a, l) => a + 5 * (l.scale ?? 1) + 5, 9);
   const w = Math.max(...lines.map((l) => textWidth(l.text, l.scale ?? 1))) + 16;
-  const r = { x: Math.floor(SCREEN_W / 2 - w / 2), y: WELL.y + Math.floor(WELL.h * at - h / 2), w, h };
+  // centred at `at` of the well, but always inside it (long names wrap on several lines)
+  const y = Math.max(WELL.y + 2, Math.min(WELL.y + WELL.h - h - 2, WELL.y + Math.floor(WELL.h * at - h / 2)));
+  const r = { x: Math.floor(SCREEN_W / 2 - w / 2), y, w, h };
   ctx.fillStyle = PAL.bg;
   ctx.fillRect(r.x, r.y, r.w, r.h);
   frame(ctx, r, PAL.accent);
-  let y = r.y + 7;
+  let ly = r.y + 7;
   for (const l of lines) {
-    drawText(ctx, l.text, SCREEN_W / 2, y, l.color, l.scale ?? 1, "center");
-    y += 5 * (l.scale ?? 1) + 5;
+    drawText(ctx, l.text, SCREEN_W / 2, ly, l.color, l.scale ?? 1, "center");
+    ly += 5 * (l.scale ?? 1) + 5;
   }
 }
 

@@ -44,6 +44,9 @@ model Experience {
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
+  areaId String? // level of the portfolio; empty = the default area of its type
+  area   Area?   @relation(fields: [areaId], references: [id], onDelete: SetNull)
+
   startDate     DateTime?
   endDate       DateTime? // null + isOngoing = still in progress
   isOngoing     Boolean       @default(false)
@@ -67,6 +70,7 @@ model Experience {
   updatedAt DateTime @updatedAt
 
   @@index([type, published, sortOrder])
+  @@index([areaId])
   @@map("experience")
 }
 

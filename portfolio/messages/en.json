@@ -28,24 +28,6 @@
       "confirm": "A OR CLICK TO CONFIRM",
       "close": "B CLOSE"
     },
-    "areas": {
-      "work": "Work experience",
-      "sideWork": "Other work experience",
-      "education": "Education",
-      "studyAbroad": "Study abroad and certifications",
-      "projects": "Projects",
-      "certifications": "Certifications",
-      "other": "Other"
-    },
-    "areasShort": {
-      "work": "Work",
-      "sideWork": "Other work",
-      "education": "Education",
-      "studyAbroad": "Abroad",
-      "projects": "Projects",
-      "certifications": "Certifications",
-      "other": "Other"
-    },
     "page": {
       "level": "Level",
       "close": "B · Close",

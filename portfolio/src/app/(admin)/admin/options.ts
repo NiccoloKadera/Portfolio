@@ -11,13 +11,14 @@ export const options: NextAdminOptions = {
       toString: (e) => e.titleEn,
       title: "Experiences",
       list: {
-        display: ["titleEn", "titleIt", "type", "organization", "startDate", "published", "sortOrder"],
+        display: ["titleEn", "titleIt", "type", "area", "organization", "startDate", "published", "sortOrder"],
         search: ["titleEn", "titleIt", "summaryEn", "summaryIt", "roleEn", "roleIt"],
         defaultSort: { field: "sortOrder", direction: "asc" },
       },
       edit: {
         fields: {
           color: { format: "color", helperText: "Colour of its block in the portfolio" },
+          area: { helperText: "Level of the portfolio (empty = the default area of its type)" },
           descriptionEn: { format: "textarea", helperText: "Text for the PDFs (CV). The portfolio shows the sections." },
           descriptionIt: { format: "textarea", helperText: "Italian text for the PDFs (empty = the English one)" },
           titleIt: { helperText: "Italian title (empty = the English one)" },
@@ -35,6 +36,23 @@ export const options: NextAdminOptions = {
         fields: {
           contentEn: { format: "textarea", helperText: "Markdown" },
           contentIt: { format: "textarea", helperText: "Italian version, Markdown (empty = the English one)" },
+        },
+      },
+    },
+    Area: {
+      toString: (a) => a.nameEn,
+      title: "Areas",
+      list: {
+        display: ["sortOrder", "nameEn", "nameIt", "shortEn", "shortIt", "slug"],
+        defaultSort: { field: "sortOrder", direction: "asc" },
+      },
+      edit: {
+        fields: {
+          sortOrder: { helperText: "Position of the level in the portfolio (lower = earlier)" },
+          slug: { helperText: "Stable key used by the code for the default area of a type: don't change it" },
+          nameIt: { helperText: "Italian name (empty = the English one)" },
+          shortEn: { helperText: "Short name for the status bar and the menus (empty = the full name)" },
+          shortIt: { helperText: "Italian short name (empty = the Italian name)" },
         },
       },
     },
@@ -115,7 +133,7 @@ export const options: NextAdminOptions = {
   },
   sidebar: {
     groups: [
-      { title: "Content", models: ["Experience", "ExperienceSection", "Organization", "Language", "LanguageCertificate", "Media"] },
+      { title: "Content", models: ["Experience", "ExperienceSection", "Area", "Organization", "Language", "LanguageCertificate", "Media"] },
       { title: "Inbox", models: ["ContactMessage"] },
     ],
   },

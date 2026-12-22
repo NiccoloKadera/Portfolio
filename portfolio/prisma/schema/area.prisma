@@ -1,0 +1,21 @@
+// Areas of the portfolio: each one is a level of the console, in sortOrder order.
+// An experience belongs to one area (areaId); without one it goes to the default
+// area of its type (see areaSlugOf in src/components/blockfall/levels.ts).
+
+model Area {
+  id        String  @id @default(cuid())
+  slug      String  @unique // stable key, e.g. "work", "studyAbroad"
+  nameEn    String // full name: level banner, experience page
+  nameIt    String?
+  shortEn   String? // short name for the narrow spots of the screen (status bar, menus); empty = nameEn
+  shortIt   String?
+  sortOrder Int     @default(0) // position of the level
+
+  experiences Experience[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@map("area")
+}

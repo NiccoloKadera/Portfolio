@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Cartridge, { type CartridgeHandle } from "./Cartridge";
 import TerminalIntro from "./TerminalIntro";
 import styles from "./console.module.css";
-import { buildLevels, type ConsoleExperience, type ConsoleLabels, type Level } from "./levels";
+import { buildLevels, type ConsoleArea, type ConsoleExperience, type ConsoleLabels, type Level } from "./levels";
 import {
   drawBoot,
   drawGame,
@@ -92,14 +92,17 @@ function scrollZoom(f: number) {
 
 export default function PortfolioConsole({
   experiences,
+  areas,
   owner,
   labels,
 }: {
   experiences: ConsoleExperience[];
+  /** the levels, in order (db: Area) */
+  areas: ConsoleArea[];
   owner: string;
   labels: ConsoleLabels;
 }) {
-  const levels = useMemo(() => buildLevels(experiences, labels.areas, labels.areasShort), [experiences, labels]);
+  const levels = useMemo(() => buildLevels(experiences, areas), [experiences, areas]);
   // the screen draws its texts in the page language
   useEffect(() => setScreenLabels(labels.screen), [labels]);
   const menuText = useRef(labels.screen);
@@ -153,6 +156,7 @@ export default function PortfolioConsole({
   const deviceRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<HTMLButtonElement>(null);
+  const glassRef = useRef<HTMLDivElement>(null);
 
   // Mutable state read by the animation loop (no re-render per frame)
   const live = useRef({
@@ -680,6 +684,17 @@ export default function PortfolioConsole({
       const lean = 1 - Math.max(piece, view); // no tilt while zoomed
       const tiltCss = s.reduced ? "" : ` rotateX(${(tilt.x * lean).toFixed(2)}deg) rotateY(${(tilt.y * lean).toFixed(2)}deg)`;
       const lift = Math.round(s.lift);
+      // the glare on the cover glass moves with the tilt (written only when it changes)
+      const glass = glassRef.current;
+      if (glass) {
+        const gx = s.reduced ? "0" : ((tilt.y * lean) / 5).toFixed(3);
+        const gy = s.reduced ? "0" : ((-tilt.x * lean) / 4).toFixed(3);
+        if (glass.dataset.g !== `${gx},${gy}`) {
+          glass.dataset.g = `${gx},${gy}`;
+          glass.style.setProperty("--gx", gx);
+          glass.style.setProperty("--gy", gy);
+        }
+      }
 
       if (piece <= 0.0005 && view <= 0.0005) {
         // Centred in the page, the console often starts at a fraction of a pixel, and the browser
@@ -828,7 +843,7 @@ export default function PortfolioConsole({
             tabIndex={mode === "off" ? -1 : 0}
           />
           <Face powered={mode !== "off"} />
-          <div className={styles.glass} />
+          <div ref={glassRef} className={styles.glass} />
 
           <div className={styles.dpad}>
             <DpadShape />

@@ -9,6 +9,7 @@
 import "dotenv/config";
 import { Client } from "pg";
 import type { AttachmentType, DatePrecision, ExperienceType } from "../src/generated/prisma/client";
+import { areaSlugOf } from "../src/components/blockfall/levels";
 import { prisma } from "../src/lib/prisma";
 
 const TYPES: Record<string, ExperienceType> = {
@@ -126,6 +127,9 @@ async function main() {
     orgIds.set(a.id, org.id);
   }
 
+  // Areas (levels of the portfolio) by slug: a new experience goes to the default area of its type
+  const areaIds = new Map((await prisma.area.findMany()).map((a) => [a.slug, a.id]));
+
   // Experiences, matched by slug (the year tells apart experiences with the same title)
   const slugs = new Set<string>();
   const oldSlugs = new Set<string>();
@@ -189,7 +193,9 @@ async function main() {
       }));
 
     await prisma.$transaction(async (tx) => {
-      const exp = await tx.experience.upsert({ where: { slug }, create: { slug, ...data }, update: data });
+      // the area is set only on creation: a re-import keeps the area chosen in the admin
+      const areaId = areaIds.get(areaSlugOf(type)) ?? null;
+      const exp = await tx.experience.upsert({ where: { slug }, create: { slug, areaId, ...data }, update: data });
       await tx.experienceSection.deleteMany({ where: { experienceId: exp.id } });
       await tx.experienceAttachment.deleteMany({ where: { experienceId: exp.id } });
       if (sections.length) await tx.experienceSection.createMany({ data: sections.map((s) => ({ ...s, experienceId: exp.id })) });

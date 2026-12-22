@@ -1,6 +1,7 @@
 // Experience data used by the console, and how experiences are grouped into levels.
 
-export type AreaId = "work" | "sideWork" | "education" | "studyAbroad" | "projects" | "certifications" | "other";
+/** An area of the portfolio (db: Area), already in the page language; the list is in level order */
+export type ConsoleArea = { id: string; name: string; short: string };
 
 export type ConsoleExperience = {
   id: string;
@@ -11,7 +12,8 @@ export type ConsoleExperience = {
   period: string;
   summary: string | null;
   color: string;
-  area: AreaId;
+  /** id of its ConsoleArea */
+  area: string;
   sections: { title: string | null; content: string }[];
 };
 
@@ -36,8 +38,6 @@ export type ConsoleLabels = {
     confirm: string;
     close: string;
   };
-  areas: Record<AreaId, string>;
-  areasShort: Record<AreaId, string>;
   page: { level: string; close: string; keepScrolling: string };
   aria: {
     screen: string;
@@ -52,15 +52,12 @@ export type ConsoleLabels = {
   present: string;
 };
 
-/** One level per area; `number` is its position in the full run (1 = first area) */
-/** name: full area name (banners, pages); short: fits the narrow spots of the screen (status bar, menus) */
-export type Level = { id: AreaId; number: number; name: string; short: string; items: ConsoleExperience[] };
+/** One level per area; `number` is its position in the full run (1 = first area).
+ *  name: full area name (banners, pages); short: fits the narrow spots of the screen (status bar, menus) */
+export type Level = { id: string; number: number; name: string; short: string; items: ConsoleExperience[] };
 
-/** Order of the levels */
-const AREAS: AreaId[] = ["work", "education", "studyAbroad", "projects", "certifications", "other", "sideWork"];
-
-/** Maps the Prisma ExperienceType to a level of the console */
-export function areaOf(type: string): AreaId {
+/** Default area (Area.slug) of an ExperienceType, for experiences without an area: also used by the imports */
+export function areaSlugOf(type: string): string {
   switch (type) {
     case "WORK":
       return "work";
@@ -82,16 +79,12 @@ export function areaOf(type: string): AreaId {
   }
 }
 
-/** One level per area that has experiences, in a fixed area order; experiences keep their order */
-export function buildLevels(
-  all: ConsoleExperience[],
-  names: Record<AreaId, string>,
-  short: Record<AreaId, string>,
-): Level[] {
+/** One level per area that has experiences, in the order of the areas (Area.sortOrder); experiences keep their order */
+export function buildLevels(all: ConsoleExperience[], areas: ConsoleArea[]): Level[] {
   const levels: Level[] = [];
-  for (const id of AREAS) {
-    const items = all.filter((e) => e.area === id);
-    if (items.length) levels.push({ id, number: levels.length + 1, name: names[id], short: short[id], items });
+  for (const area of areas) {
+    const items = all.filter((e) => e.area === area.id);
+    if (items.length) levels.push({ ...area, number: levels.length + 1, items });
   }
   return levels;
 }

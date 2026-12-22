@@ -28,24 +28,6 @@
       "confirm": "A O CLICK PER CONFERMARE",
       "close": "B CHIUDI"
     },
-    "areas": {
-      "work": "Esperienze lavorative",
-      "sideWork": "Altre esperienze lavorative",
-      "education": "Studi",
-      "studyAbroad": "Esperienze di studio all'estero e certificazioni",
-      "projects": "Progetti",
-      "certifications": "Certificazioni",
-      "other": "Altro"
-    },
-    "areasShort": {
-      "work": "Lavoro",
-      "sideWork": "Altro lavoro",
-      "education": "Studi",
-      "studyAbroad": "Estero",
-      "projects": "Progetti",
-      "certifications": "Certificazioni",
-      "other": "Altro"
-    },
     "page": {
       "level": "Livello",
       "close": "B · Chiudi",
